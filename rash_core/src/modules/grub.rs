@@ -1,7 +1,14 @@
 /// ANCHOR: module
 /// # grub
 ///
-/// Manage GRUB bootloader installation, configuration, and updates.
+/// Manage GRUB 2 bootloader installation, configuration, and updates.
+///
+/// Updates use `update-grub` when available (Debian/Ubuntu), otherwise
+/// `grub-mkconfig` (e.g. Arch Linux) or `grub2-mkconfig` (e.g. Fedora).
+/// Set `grub_cfg_path` to override the generated configuration path.
+/// BIOS installation also supports `grub2-install`. UEFI installations
+/// requiring distribution-specific signed bootloader packages are not handled
+/// by this module; it does not fall back to `grub2-install` for UEFI.
 ///
 /// ## Attributes
 ///
@@ -55,6 +62,11 @@
 ///   grub:
 ///     action: update
 ///
+/// - name: Update GRUB with a custom generated configuration path
+///   grub:
+///     action: update
+///     grub_cfg_path: /boot/custom/grub.cfg
+///
 /// - name: Configure serial console
 ///   grub:
 ///     action: configure
@@ -74,9 +86,9 @@ use rash_derive::DocJsonSchema;
 
 use std::collections::HashMap;
 use std::fs::{OpenOptions, read_to_string};
-use std::io::prelude::*;
+use std::io::{ErrorKind as IoErrorKind, prelude::*};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 use minijinja::Value;
 #[cfg(feature = "docs")]
@@ -117,7 +129,7 @@ pub struct Params {
     pub action: Action,
     /// Device to install GRUB to (required for install action on BIOS).
     pub device: Option<String>,
-    /// Boot directory path.
+    /// Boot directory path for install and update.
     /// **[default: `/boot`]**
     pub boot_directory: Option<String>,
     /// EFI directory path for UEFI installation.
@@ -133,9 +145,14 @@ pub struct Params {
     /// **[default: `false`]**
     #[serde(default)]
     pub recheck: bool,
-    /// Path to GRUB configuration file.
+    /// Path to GRUB defaults file for configure.
     /// **[default: `/etc/default/grub`]**
     pub config_file: Option<String>,
+    /// Generated GRUB configuration path for update (not /etc/default/grub).
+    /// Overrides boot_directory and bypasses the update-grub wrapper.
+    /// With native utilities, defaults to grub/grub.cfg or grub2/grub.cfg
+    /// under boot_directory, depending on the selected utility.
+    pub grub_cfg_path: Option<String>,
     /// Dictionary of GRUB configuration values.
     pub config: Option<HashMap<String, String>>,
     /// List of kernel parameters for GRUB_CMDLINE_LINUX.
@@ -356,19 +373,18 @@ fn install_grub(params: &Params, check_mode: bool) -> Result<ModuleResult> {
         ));
     }
 
-    let mut cmd = Command::new("grub-install");
-    cmd.arg(format!("--boot-directory={}", boot_dir));
+    let mut args = vec![format!("--boot-directory={}", boot_dir)];
 
     if let Some(target) = &params.target {
-        cmd.arg(format!("--target={}", target));
+        args.push(format!("--target={}", target));
     }
 
     if params.removable {
-        cmd.arg("--removable");
+        args.push("--removable".to_string());
     }
 
     if params.recheck {
-        cmd.arg("--recheck");
+        args.push("--recheck".to_string());
     }
 
     if is_uefi {
@@ -376,28 +392,23 @@ fn install_grub(params: &Params, check_mode: bool) -> Result<ModuleResult> {
             .efi_directory
             .as_deref()
             .unwrap_or(DEFAULT_EFI_DIRECTORY);
-        cmd.arg(format!("--efi-directory={}", efi_dir));
+        args.push(format!("--efi-directory={}", efi_dir));
 
         if let Some(device) = &params.device {
-            cmd.arg(device);
+            args.push(device.clone());
         }
     } else if let Some(device) = &params.device {
-        cmd.arg(device);
+        args.push(device.clone());
     }
 
-    let output = cmd
-        .output()
-        .map_err(|e| Error::new(ErrorKind::SubprocessFail, e))?;
-
-    if !output.status.success() {
-        return Err(Error::new(
-            ErrorKind::SubprocessFail,
-            format!(
-                "Failed to install GRUB: {}",
-                String::from_utf8_lossy(&output.stderr)
-            ),
-        ));
-    }
+    let commands = if is_uefi {
+        // Some distributions (notably Fedora) require signed EFI packages
+        // instead of grub2-install. Do not select that binary implicitly.
+        vec![("grub-install", args)]
+    } else {
+        vec![("grub-install", args.clone()), ("grub2-install", args)]
+    };
+    run_grub_command("install", &commands)?;
 
     let mut extra = serde_json::Map::new();
     extra.insert(
@@ -505,6 +516,67 @@ fn configure_grub(params: &Params, check_mode: bool) -> Result<ModuleResult> {
     ))
 }
 
+/// Fall back only if a command cannot be found, never if it runs and fails.
+fn run_grub_command(operation: &str, commands: &[(&str, Vec<String>)]) -> Result<Output> {
+    for (program, args) in commands {
+        match Command::new(program).args(args).output() {
+            Ok(output) if output.status.success() => return Ok(output),
+            Ok(output) => {
+                return Err(Error::new(
+                    ErrorKind::SubprocessFail,
+                    format!(
+                        "Failed to {operation} GRUB using {program} ({}): {}",
+                        output.status,
+                        String::from_utf8_lossy(&output.stderr)
+                    ),
+                ));
+            }
+            Err(error) if error.kind() == IoErrorKind::NotFound => continue,
+            Err(error) => {
+                return Err(Error::new(
+                    ErrorKind::SubprocessFail,
+                    format!("Failed to execute {program}: {error}"),
+                ));
+            }
+        }
+    }
+
+    let programs = commands
+        .iter()
+        .map(|(program, _)| *program)
+        .collect::<Vec<_>>()
+        .join(", ");
+    Err(Error::new(
+        ErrorKind::SubprocessFail,
+        format!("Cannot {operation} GRUB: no supported executable found ({programs})"),
+    ))
+}
+
+fn update_commands(params: &Params) -> Vec<(&'static str, Vec<String>)> {
+    let mut commands = Vec::new();
+    if params.grub_cfg_path.is_none() && params.boot_directory.is_none() {
+        // Preserve the distro wrapper and its behavior for existing users.
+        commands.push(("update-grub", Vec::new()));
+    }
+    let boot_dir = Path::new(
+        params
+            .boot_directory
+            .as_deref()
+            .unwrap_or(DEFAULT_BOOT_DIRECTORY),
+    );
+    for (program, directory) in [("grub-mkconfig", "grub"), ("grub2-mkconfig", "grub2")] {
+        let path = params.grub_cfg_path.clone().unwrap_or_else(|| {
+            boot_dir
+                .join(directory)
+                .join("grub.cfg")
+                .to_string_lossy()
+                .into_owned()
+        });
+        commands.push((program, vec!["-o".to_string(), path]));
+    }
+    commands
+}
+
 fn update_grub(params: &Params, check_mode: bool) -> Result<ModuleResult> {
     let config_file = params.config_file.as_deref().unwrap_or(DEFAULT_GRUB_CONFIG);
 
@@ -521,19 +593,7 @@ fn update_grub(params: &Params, check_mode: bool) -> Result<ModuleResult> {
         ));
     }
 
-    let output = Command::new("update-grub")
-        .output()
-        .map_err(|e| Error::new(ErrorKind::SubprocessFail, e))?;
-
-    if !output.status.success() {
-        return Err(Error::new(
-            ErrorKind::SubprocessFail,
-            format!(
-                "Failed to update GRUB: {}",
-                String::from_utf8_lossy(&output.stderr)
-            ),
-        ));
-    }
+    let output = run_grub_command("update", &update_commands(params))?;
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let output_str = if stdout.trim().is_empty() {
@@ -724,6 +784,7 @@ GRUB_CMDLINE_LINUX="quiet splash"
             removable: false,
             recheck: false,
             config_file: None,
+            grub_cfg_path: None,
             config: None,
             kernel_params: None,
             kernel_params_default: None,
@@ -748,6 +809,7 @@ GRUB_CMDLINE_LINUX="quiet splash"
             removable: false,
             recheck: false,
             config_file: None,
+            grub_cfg_path: None,
             config: None,
             kernel_params: None,
             kernel_params_default: None,
@@ -773,6 +835,7 @@ GRUB_CMDLINE_LINUX="quiet splash"
             removable: true,
             recheck: false,
             config_file: None,
+            grub_cfg_path: None,
             config: None,
             kernel_params: None,
             kernel_params_default: None,
@@ -797,6 +860,7 @@ GRUB_CMDLINE_LINUX="quiet splash"
             removable: false,
             recheck: false,
             config_file: None,
+            grub_cfg_path: None,
             config: None,
             kernel_params: None,
             kernel_params_default: None,
@@ -827,6 +891,7 @@ GRUB_CMDLINE_LINUX="quiet splash"
             removable: false,
             recheck: false,
             config_file: None,
+            grub_cfg_path: None,
             config: None,
             kernel_params: None,
             kernel_params_default: None,
@@ -857,6 +922,7 @@ GRUB_CMDLINE_LINUX="quiet splash"
             removable: false,
             recheck: false,
             config_file: None,
+            grub_cfg_path: None,
             config: None,
             kernel_params: None,
             kernel_params_default: None,
