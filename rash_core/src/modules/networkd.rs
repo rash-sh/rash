@@ -361,9 +361,7 @@ fn validate_name(name: &str) -> Result<()> {
 impl DirectiveScalar {
     fn render(&self) -> Result<String> {
         let value = match self {
-            Self::Boolean(value) => {
-                if *value { "yes" } else { "no" }.to_owned()
-            }
+            Self::Boolean(value) => if *value { "yes" } else { "no" }.to_owned(),
             Self::Signed(value) => value.to_string(),
             Self::Unsigned(value) => value.to_string(),
             Self::Float(value) if value.is_finite() => value.to_string(),
