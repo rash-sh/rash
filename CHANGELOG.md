@@ -5,6 +5,105 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.1.0](https://github.com/rash-sh/rash/tree/v3.1.0) - 2026-12-02
+
+### Added
+
+- networkd: Support arbitrary systemd configuration sections ([2bfd373](https://github.com/rash-sh/rash/commit/2bfd3735ed3b31339dd90a108f0f3a0a618788c5))
+
+### Fixed
+
+- ci: Use --locked instead of --frozen for cross-compilation ([079cc59](https://github.com/rash-sh/rash/commit/079cc592593971c825dbf046a7c9c2e5142dec75))
+- grub: Support native GRUB 2 commands on Arch and other distributions ([f77b835](https://github.com/rash-sh/rash/commit/f77b8357d23d15d5306da51e391bd32f8a90352a))
+
+### Documentation
+
+- Derive LLM discovery from generated documentation ([6635045](https://github.com/rash-sh/rash/commit/6635045ea3b6be18c07abc67efb4d26808c9ee97))
+
+### Build
+
+- deps: Update Rust crate zip to v9 ([6d067e4](https://github.com/rash-sh/rash/commit/6d067e488434f98a55dd3750d398bc248bde164b))
+- deps: Update Rust crate uuid to v1.28.0 ([bca7ab9](https://github.com/rash-sh/rash/commit/bca7ab9583664fd3487215bc84e10adfcc1a94bb))
+- deps: Update Rust crate syn to v3.0.7 ([7d0ecca](https://github.com/rash-sh/rash/commit/7d0ecca8b2d0739fdb0d7841d10b1c7f4c090fdb))
+- deps: Update Rust crate zip to v9.0.1 ([aaae390](https://github.com/rash-sh/rash/commit/aaae390ce1c1ade4d77a803c34d3833fe8b5d094))
+- deps: Update Rust crate serde_json to v1.0.152 ([1ee8684](https://github.com/rash-sh/rash/commit/1ee86844829f88a2a849979599f9a54735f3f023))
+- deps: Update Rust crate serde_json to v1.0.154 ([fcfeb8b](https://github.com/rash-sh/rash/commit/fcfeb8bea7a65407f50feb102e83f79e290be588))
+- deps: Update Rust crate syn to v3.0.8 ([e696fba](https://github.com/rash-sh/rash/commit/e696fba48f8723c0762f9f3ca13956cfe16a8176))
+- deps: Update Rust crate zip to v9.0.2 ([fb4c07a](https://github.com/rash-sh/rash/commit/fb4c07a9833c47ac79b1f79763fd096b1ab0b19a))
+- deps: Update Rust crate schemars to v1.2.3 ([ca04919](https://github.com/rash-sh/rash/commit/ca04919f69ddc6ab7274e6394377c5b690f96f1b))
+- deps: Update Rust crate sha2 to v0.11.1 ([330bf9e](https://github.com/rash-sh/rash/commit/330bf9ea7db04766920ef44d57530189142f7ea1))
+- deps: Update Rust crate syn to v3.0.9 ([70d2647](https://github.com/rash-sh/rash/commit/70d26475bb44d21ba71b03c3998fa491c00c49ee))
+- deps: Update Rust crate zip to v9.0.3 ([0da2597](https://github.com/rash-sh/rash/commit/0da2597821eeba1142c438d36c53c75dc1b927c9))
+- deps: Update rust Docker tag to v1.99.1 ([e9a46c5](https://github.com/rash-sh/rash/commit/e9a46c597a860e274285ead3736d4cfd332530e1))
+- deps: Update Rust crate zip to v9.0.4 ([c248581](https://github.com/rash-sh/rash/commit/c248581eb58797ea715559d4bec58c0884509bdb))
+- deps: Update clechasseur/rs-clippy-check action to v6.1.1 ([22cc2ac](https://github.com/rash-sh/rash/commit/22cc2ac13129d26680ab8d87c847da5367be4470))
+- deps: Update Rust crate libc to v0.2.191 ([a8aa4c9](https://github.com/rash-sh/rash/commit/a8aa4c969dd1985541c7305977daea5ff069d510))
+- deps: Update Rust crate zip to v9.0.5 ([129b47c](https://github.com/rash-sh/rash/commit/129b47c759f54634801b4b6ea856f22dbabf6a0a))
+- deps: Update aws-sdk-rust monorepo to v1.13.0 ([8a559fb](https://github.com/rash-sh/rash/commit/8a559fb98f223d8e21d80f4c25358fe737300424))
+- deps: Update Rust crate aws-sdk-s3 to v1.154.0 ([df61809](https://github.com/rash-sh/rash/commit/df618097d6bbed70c543564930799ecdcdce5667))
+- deps: Update Rust crate aws-sdk-s3 to v1.155.0 ([fa47f80](https://github.com/rash-sh/rash/commit/fa47f8067ae519340df38e65ee28dcd1397854bf))
+- deps: Update Rust crate redis to v1.8.0 ([b186861](https://github.com/rash-sh/rash/commit/b1868618b0626b7f53712f769100c05eaa47ab35))
+- deps: Update Rust crate uuid to v1.29.0 ([59a29b7](https://github.com/rash-sh/rash/commit/59a29b7133f95fdc0cf1e90063f4ef67f40ed753))
+- deps: Update Rust crate ipc-channel to v0.23.1 ([0b866c9](https://github.com/rash-sh/rash/commit/0b866c90ef8d938d009e4cdbe09afbe905cae870))
+- deps: Update Rust crate similar to v3.2.1 ([c726547](https://github.com/rash-sh/rash/commit/c72654741a069b1286cf26aa0af4aafa379c7cfc))
+- deps: Update Rust crate zip to v9.1.0 ([fe4d992](https://github.com/rash-sh/rash/commit/fe4d9925dfa419d96a3965945dbe3b782d77616c))
+- deps: Update Rust crate zip to v9.1.1 ([9744f01](https://github.com/rash-sh/rash/commit/9744f011798e9df5f8104040f5b1c3645bd1f952))
+- deps: Update Rust crate zip to v9.1.2 ([8e6bbaf](https://github.com/rash-sh/rash/commit/8e6bbaf4fe0d6bcb050dd8b88c04b9e4a84ff7be))
+- deps: Update Rust crate ignore to v0.4.34 ([33b88cf](https://github.com/rash-sh/rash/commit/33b88cf78c7211ed27d5df6cc5b22532b124c0b2))
+- deps: Update Rust crate zip to v9.1.3 ([9bb5d46](https://github.com/rash-sh/rash/commit/9bb5d46f54894917675a2254443a0cfd71fe8bbd))
+- deps: Update Rust crate aws-sdk-s3 to v1.156.0 ([9d85229](https://github.com/rash-sh/rash/commit/9d8522991b44884f9885c05f17dc1d9a39995854))
+- deps: Update Rust crate xattr to v1.7.0 ([a429603](https://github.com/rash-sh/rash/commit/a429603c0b29d2e40aed8e1e713d585eb1de156f))
+- deps: Update Rust crate redis to v1.8.1 ([ca27b9b](https://github.com/rash-sh/rash/commit/ca27b9b8557fc2a94e2381637c4a37436dfcd9b1))
+- deps: Update Rust crate aws-sdk-s3 to v1.157.0 ([5a8dce5](https://github.com/rash-sh/rash/commit/5a8dce56fd6184dc6b05e6de031e7651c989df5b))
+- deps: Update Rust crate log to v0.4.35 ([07b24ae](https://github.com/rash-sh/rash/commit/07b24aef190533831b9499b0ffeb9b5117383435))
+- deps: Update Rust crate zip to v9.2.0 ([308260c](https://github.com/rash-sh/rash/commit/308260caf26d3f437e7701ad94d9d41f7426e958))
+- deps: Update Rust crate zip to v9.3.0 ([75c7e29](https://github.com/rash-sh/rash/commit/75c7e29e0bec014e7b2d91b0685902a53665ac9e))
+- deps: Update dependency ubuntu to v26 ([5485003](https://github.com/rash-sh/rash/commit/548500364470397d9d3c00e254c4bc1c1bdf268f))
+- deps: Update Rust crate zip to v9.4.0 ([2f797d8](https://github.com/rash-sh/rash/commit/2f797d848ac1e90fecce5deef31125461b81069d))
+- deps: Update Rust crate zip to v9.4.1 ([1ec10ed](https://github.com/rash-sh/rash/commit/1ec10ed3a665895d0a34cd9d04f9f8e14cd83d36))
+- deps: Update Rust crate flate2 to v1.1.11 ([4a7b6de](https://github.com/rash-sh/rash/commit/4a7b6deb45af28662c565d9be37436ac4eff0af5))
+- deps: Update Rust crate uuid to v1.29.1 ([bcad1f3](https://github.com/rash-sh/rash/commit/bcad1f377d6af9e66db62fddcfda97453744b415))
+- deps: Update Rust crate zip to v9.4.2 ([4bdeb68](https://github.com/rash-sh/rash/commit/4bdeb680b771800f75565f584aaf5917327cb48d))
+- deps: Update Rust crate uuid to v1.29.2 ([944a25e](https://github.com/rash-sh/rash/commit/944a25e133ea42dfc9d199e9224348300f5a042e))
+- deps: Update Rust crate zip to v9.5.0 ([8873537](https://github.com/rash-sh/rash/commit/887353729903977a8a4969ed465aa5a190ac09b5))
+- deps: Update Rust crate syn to v3.0.10 ([315e72f](https://github.com/rash-sh/rash/commit/315e72f50a351ef2ff21fe3b9833100b6c04c3c5))
+- deps: Update aws-sdk-rust monorepo to v1.13.1 ([da27b99](https://github.com/rash-sh/rash/commit/da27b997f68a126ab09e206a474b0df0ef104171))
+- deps: Update Rust crate rpassword to v7.5.5 ([448e75e](https://github.com/rash-sh/rash/commit/448e75e7d40df005d9db8edc30df5388e40bec3c))
+- deps: Update aws-sdk-rust monorepo to v1.13.2 ([5a85dce](https://github.com/rash-sh/rash/commit/5a85dce98ec3c6e51e10fea9c627c2aaeef8fd30))
+- deps: Update Rust crate zip to v9.5.1 ([5d193f8](https://github.com/rash-sh/rash/commit/5d193f814bc0760bab5c81ff83f00ee71ca05bcd))
+- deps: Update Rust crate redis to v1.8.2 ([a9adb53](https://github.com/rash-sh/rash/commit/a9adb53375e86daab0e2309dd93289914faa1e05))
+- deps: Update rust Docker tag to v1.100.0 ([d4a79a3](https://github.com/rash-sh/rash/commit/d4a79a38c60d358d869aeff0d172637c980e1cb7))
+- deps: Update Rust crate zip to v9.6.0 ([2eafd20](https://github.com/rash-sh/rash/commit/2eafd201641e305ebfbc2086ad0e37f87abc3327))
+- deps: Update Rust crate nix to 0.32 ([32c1db8](https://github.com/rash-sh/rash/commit/32c1db852b8c958684749a9932f134f5f3496bf4))
+- deps: Update Rust crate rand to v0.10.4 ([77dea26](https://github.com/rash-sh/rash/commit/77dea269ca4ec2fb4a5ae90c70c66083af9b2f7d))
+- deps: Update clechasseur/rs-clippy-check action to v6.1.2 ([71d3b2f](https://github.com/rash-sh/rash/commit/71d3b2fedb3e475eea70d37861e6fbd4cba57682))
+- deps: Update Rust crate uuid to v1.29.3 ([e818cba](https://github.com/rash-sh/rash/commit/e818cbabe12635f7481c61eeee55296ade2d0f91))
+- deps: Update Rust crate zip to v9.6.1 ([dc7ac1c](https://github.com/rash-sh/rash/commit/dc7ac1c0e73b656f3c05ced5a8c735f9a2ec6cfc))
+- deps: Update Rust crate zip to v9.7.0 ([885d474](https://github.com/rash-sh/rash/commit/885d474dffc4fb1836984572b954c3c3a2e982c0))
+- deps: Update aws-sdk-rust monorepo to v1.13.3 ([ad1cdf2](https://github.com/rash-sh/rash/commit/ad1cdf2e05264a9a68dfae4e645fd06de65845e1))
+- deps: Update Rust crate regex to v1.13.2 ([82e21af](https://github.com/rash-sh/rash/commit/82e21afb9aa1485af281de04560c8a22f421ae9f))
+- deps: Update Rust crate redis to v1.8.2 ([d8ca9ae](https://github.com/rash-sh/rash/commit/d8ca9ae9bc1906d271bfc90aefc1b0f3d64b2839))
+- deps: Migrate rash to MiniJinja 3 ([c0249be](https://github.com/rash-sh/rash/commit/c0249beb16b560854ffb9005bd6db3a16c68f6b9))
+- deps: Update Rust crate minijinja to v3.1.0 ([0b014cb](https://github.com/rash-sh/rash/commit/0b014cb6a7f77c88f64c1ff1bae507e72ee9a9c7))
+- deps: Update Rust crate aws-sdk-s3 to v1.161.0 ([ab97ebd](https://github.com/rash-sh/rash/commit/ab97ebd30dc5a9aaf3eabcb5a2ca05916a16d092))
+- deps: Update Rust crate zip to v9.7.2 ([52970e8](https://github.com/rash-sh/rash/commit/52970e8f6576290d3aa502dd0b5749f50975e940))
+- deps: Update Rust crate zip to v9.7.3 ([1534f9e](https://github.com/rash-sh/rash/commit/1534f9e5078570bb8c500d92d0aa50d56cd00366))
+- deps: Update Rust crate zip to v9.8.0 ([e45035a](https://github.com/rash-sh/rash/commit/e45035aeef685829838a76e0661300aa01e07531))
+- deps: Update Rust crate serde_with to v3.25.0 ([cfe23db](https://github.com/rash-sh/rash/commit/cfe23db6b022346f597a1a6957792c5cd0ba3a93))
+- deps: Update Rust crate zip to v9.8.1 ([31089d2](https://github.com/rash-sh/rash/commit/31089d2371b9fa0fbd93ab060ebe5b55ca09f8a4))
+- deps: Update Rust crate env_logger to v0.11.12 ([19c6050](https://github.com/rash-sh/rash/commit/19c60504b1064eb30679d8d0630e931bd72f454c))
+- deps: Update Rust crate walkdir to v2.5.1 ([3dbb10a](https://github.com/rash-sh/rash/commit/3dbb10a19b8ee4fbe4a10bc3078ac4e30367fa6d))
+- deps: Update dependency ubuntu to v26 ([b481be7](https://github.com/rash-sh/rash/commit/b481be7c1cc6bec5f30d8474d27ee36e16df9cbe))
+- deps: Update Rust crate ignore to v0.4.35 ([0cd56ca](https://github.com/rash-sh/rash/commit/0cd56ca0c575ffa8ace53e2b7aa0faf464e375ec))
+- deps: Update Rust crate redis to v1.8.3 ([fd05657](https://github.com/rash-sh/rash/commit/fd05657e7d65ae9585f37dd1588cfd527b2a494b))
+- deps: Update Rust crate zip to v9.8.2 ([857b387](https://github.com/rash-sh/rash/commit/857b3870c3bf1309415e685cc8b33485452e2eba))
+- deps: Update aws-sdk-rust monorepo to v1.13.4 ([56a16d2](https://github.com/rash-sh/rash/commit/56a16d28c0f6168af3147e1f55d06772ef455970))
+- deps: Update Rust crate sha2 to v0.11.2 ([8a72eaf](https://github.com/rash-sh/rash/commit/8a72eaffd34de8fa993bd49b78a208cc590acba2))
+- deps: Update Rust crate zip to v9.9.0 ([b3f0bd5](https://github.com/rash-sh/rash/commit/b3f0bd5312093161771d5a66d7fba2db8655cc89))
+- deps: Update Rust crate aws-sdk-s3 to v1.163.0 ([042b3e7](https://github.com/rash-sh/rash/commit/042b3e7729fd63065f6cb13a196edc62284ebdf5))
+- deps: Update Rust crate sha2 to v0.11.3 ([10a8e90](https://github.com/rash-sh/rash/commit/10a8e909c6d423d841361eaa385c11ef0a5a8832))
+- deps: Update rust Docker tag to v1.100.1 ([fef41d1](https://github.com/rash-sh/rash/commit/fef41d181395f731206735942bde3ab59e080fa1))
+
 ## [v3.0.0](https://github.com/rash-sh/rash/tree/v3.0.0) - 2026-10-08
 
 ### Added
