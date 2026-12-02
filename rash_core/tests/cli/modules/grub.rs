@@ -1,4 +1,9 @@
-use crate::cli::modules::run_test;
+use crate::cli::modules::{run_test, run_test_with_env};
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+
+use tempfile::tempdir;
 
 #[test]
 fn test_grub_configure_check_mode() {
@@ -209,4 +214,137 @@ fn test_grub_configure_kernel_params_default() {
 
     assert!(stderr.is_empty());
     assert!(stdout.contains("changed:"));
+}
+
+
+// Run real module subprocesses against an isolated PATH; never invoke host GRUB.
+fn run_with_mock_grub(
+    script: &str,
+    commands: &[(&str, i32)],
+    args: &[&str],
+) -> (String, String, String) {
+    let dir = tempdir().unwrap();
+    let log_path = dir.path().join("calls");
+    for (name, status) in commands {
+        let path = dir.path().join(name);
+        fs::write(
+            &path,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"${{0##*/}}\" \"$@\" >> \"$GRUB_TEST_LOG\"\n\
+                 printf 'mock diagnostic\\n' >&2\nexit {status}\n"
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let (stdout, stderr) = run_test_with_env(
+        script,
+        args,
+        &[
+            ("PATH", dir.path().to_str().unwrap()),
+            ("GRUB_TEST_LOG", log_path.to_str().unwrap()),
+        ],
+    );
+    let calls = if log_path.exists() {
+        fs::read_to_string(log_path).unwrap()
+    } else {
+        String::new()
+    };
+    (stdout, stderr, calls)
+}
+
+const UPDATE_SCRIPT: &str = "- grub:\n    action: update\n";
+
+#[test]
+fn test_grub_update_prefers_debian_wrapper() {
+    let (_, stderr, calls) = run_with_mock_grub(
+        UPDATE_SCRIPT,
+        &[("update-grub", 0), ("grub-mkconfig", 0)],
+        &[],
+    );
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(calls, "update-grub\n");
+}
+
+#[test]
+fn test_grub_update_arch_native() {
+    let (_, stderr, calls) = run_with_mock_grub(UPDATE_SCRIPT, &[("grub-mkconfig", 0)], &[]);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(calls, "grub-mkconfig\n-o\n/boot/grub/grub.cfg\n");
+}
+
+#[test]
+fn test_grub_update_grub2_native() {
+    let (_, stderr, calls) = run_with_mock_grub(UPDATE_SCRIPT, &[("grub2-mkconfig", 0)], &[]);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(calls, "grub2-mkconfig\n-o\n/boot/grub2/grub.cfg\n");
+}
+
+#[test]
+fn test_grub_update_custom_path_bypasses_wrapper() {
+    let script = "- grub:\n    action: update\n    boot_directory: /mnt/boot\n    grub_cfg_path: /custom boot/grub.cfg\n";
+    let (_, stderr, calls) =
+        run_with_mock_grub(script, &[("update-grub", 0), ("grub-mkconfig", 0)], &[]);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(calls, "grub-mkconfig\n-o\n/custom boot/grub.cfg\n");
+}
+
+#[test]
+fn test_grub_update_custom_boot_directory() {
+    let script = "- grub:\n    action: update\n    boot_directory: /mnt/boot\n";
+    let (_, stderr, calls) =
+        run_with_mock_grub(script, &[("update-grub", 0), ("grub2-mkconfig", 0)], &[]);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(calls, "grub2-mkconfig\n-o\n/mnt/boot/grub2/grub.cfg\n");
+}
+
+#[test]
+fn test_grub_update_does_not_retry_failed_command() {
+    let (_, stderr, calls) = run_with_mock_grub(
+        UPDATE_SCRIPT,
+        &[("grub-mkconfig", 1), ("grub2-mkconfig", 0)],
+        &[],
+    );
+    assert!(stderr.contains("grub-mkconfig"), "{stderr}");
+    assert!(stderr.contains("mock diagnostic"), "{stderr}");
+    assert_eq!(calls, "grub-mkconfig\n-o\n/boot/grub/grub.cfg\n");
+}
+
+#[test]
+fn test_grub_update_missing_executables() {
+    let (_, stderr, calls) = run_with_mock_grub(UPDATE_SCRIPT, &[], &[]);
+    assert!(stderr.contains("no supported executable found"), "{stderr}");
+    assert!(stderr.contains("update-grub"), "{stderr}");
+    assert!(stderr.contains("grub-mkconfig"), "{stderr}");
+    assert!(stderr.contains("grub2-mkconfig"), "{stderr}");
+    assert!(calls.is_empty());
+}
+
+#[test]
+fn test_grub_update_check_mode_never_executes() {
+    let (stdout, stderr, calls) =
+        run_with_mock_grub(UPDATE_SCRIPT, &[("update-grub", 0)], &["--check"]);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert!(stdout.contains("changed:"), "{stdout}");
+    assert!(calls.is_empty());
+}
+
+#[test]
+fn test_grub_install_bios_grub2_fallback() {
+    let script = "- grub:\n    action: install\n    device: /dev/mock\n    target: i386-pc\n    recheck: true\n";
+    let (_, stderr, calls) = run_with_mock_grub(script, &[("grub2-install", 0)], &[]);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(
+        calls,
+        "grub2-install\n--boot-directory=/boot\n--target=i386-pc\n--recheck\n/dev/mock\n"
+    );
+}
+
+#[test]
+fn test_grub_install_uefi_does_not_fallback_to_grub2_install() {
+    let script = "- grub:\n    action: install\n    target: x86_64-efi\n    efi_directory: /boot/efi\n";
+    let (_, stderr, calls) = run_with_mock_grub(script, &[("grub2-install", 0)], &[]);
+    assert!(stderr.contains("no supported executable found"), "{stderr}");
+    assert!(calls.is_empty());
 }
