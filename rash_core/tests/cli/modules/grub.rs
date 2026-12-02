@@ -216,7 +216,6 @@ fn test_grub_configure_kernel_params_default() {
     assert!(stdout.contains("changed:"));
 }
 
-
 // Run real module subprocesses against an isolated PATH; never invoke host GRUB.
 fn run_with_mock_grub(
     script: &str,
@@ -343,7 +342,8 @@ fn test_grub_install_bios_grub2_fallback() {
 
 #[test]
 fn test_grub_install_uefi_does_not_fallback_to_grub2_install() {
-    let script = "- grub:\n    action: install\n    target: x86_64-efi\n    efi_directory: /boot/efi\n";
+    let script =
+        "- grub:\n    action: install\n    target: x86_64-efi\n    efi_directory: /boot/efi\n";
     let (_, stderr, calls) = run_with_mock_grub(script, &[("grub2-install", 0)], &[]);
     assert!(stderr.contains("no supported executable found"), "{stderr}");
     assert!(calls.is_empty());
