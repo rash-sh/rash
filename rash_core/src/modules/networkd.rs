@@ -176,7 +176,7 @@ pub enum DirectiveValue {
     Repeated(Vec<DirectiveScalar>),
 }
 
-type SectionOptions = BTreeMap<String, DirectiveValue>;
+pub type SectionOptions = BTreeMap<String, DirectiveValue>;
 
 #[derive(Debug, PartialEq, Deserialize)]
 #[cfg_attr(feature = "docs", derive(JsonSchema))]
@@ -361,7 +361,9 @@ fn validate_name(name: &str) -> Result<()> {
 impl DirectiveScalar {
     fn render(&self) -> Result<String> {
         let value = match self {
-            Self::Boolean(value) => if *value { "yes" } else { "no" }.to_owned(),
+            Self::Boolean(value) => {
+                if *value { "yes" } else { "no" }.to_owned()
+            }
             Self::Signed(value) => value.to_string(),
             Self::Unsigned(value) => value.to_string(),
             Self::Float(value) if value.is_finite() => value.to_string(),
@@ -964,6 +966,27 @@ mod tests {
 
     fn params_from_yaml(yaml: &str) -> Params {
         parse_params(serde_norway::from_str::<YamlValue>(yaml).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn test_legacy_config_output_unchanged() {
+        for (yaml, expected) in [
+            (
+                "name: eth0\ntype: network\ninterfaces: [eth0, eth1]\ndhcp: true\n",
+                "[Match]\nName=eth0\nName=eth1\n\n[Network]\nDHCP=yes\n",
+            ),
+            (
+                "name: eth0\ntype: link\ninterfaces: [eth0]\nmtu: 9000\n",
+                "[Match]\nOriginalName=eth0\n\n[Link]\nMTUBytes=9000\n",
+            ),
+            (
+                "name: br0\ntype: netdev\nnetdev_kind: bridge\n",
+                "[NetDev]\nName=br0\nKind=bridge\n\n[Bridge]\n",
+            ),
+        ] {
+            let params = params_from_yaml(yaml);
+            assert_eq!(generate_config(&params).unwrap(), expected);
+        }
     }
 
     #[test]
