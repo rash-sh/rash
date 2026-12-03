@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.1.1](https://github.com/rash-sh/rash/tree/v3.1.1) - 2026-12-03
+
+### Fixed
+
+- docker: Remove hardcoded platform to enable multi-arch builds ([17f5db9](https://github.com/rash-sh/rash/commit/17f5db9f4360fb2d86d5d3647bba41fbbb86d087))
+
 ## [v3.1.0](https://github.com/rash-sh/rash/tree/v3.1.0) - 2026-12-02
 
 ### Added
