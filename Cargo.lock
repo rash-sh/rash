@@ -1149,7 +1149,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tinytemplate",
- "walkdir",
+ "walkdir 2.5.1",
 ]
 
 [[package]]
@@ -2222,7 +2222,7 @@ dependencies = [
  "memchr",
  "regex-automata",
  "same-file",
- "walkdir",
+ "walkdir 2.5.1",
  "winapi-util",
 ]
 
@@ -2453,7 +2453,7 @@ dependencies = [
  "log",
  "simd_cesu8",
  "thiserror 2.0.18",
- "walkdir",
+ "walkdir 2.5.1",
  "windows-link 0.2.1",
 ]
 
@@ -3287,7 +3287,7 @@ dependencies = [
  "shlex",
  "thiserror 2.0.18",
  "version-compare",
- "walkdir",
+ "walkdir 2.5.1",
  "which",
  "zeroize",
 ]
@@ -3527,7 +3527,7 @@ dependencies = [
  "urlencoding",
  "uuid",
  "vaultrs",
- "walkdir",
+ "walkdir 3.1.1",
  "xattr",
  "xz2",
  "zip",
@@ -5086,6 +5086,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "walkdir"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d99cfc326f8bdfc7d9b8db9c2f02873a493eb56853f75a568893b4a9eaa843c2"
+dependencies = [
+ "cc",
+ "libc",
+ "same-file",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "want"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5668,7 +5680,7 @@ dependencies = [
  "indexmap 2.14.2",
  "libc",
  "memchr",
- "nix 0.31.3",
+ "nix 0.32.0",
  "typed-path",
  "windows-sys 0.61.2",
  "zeroize",
