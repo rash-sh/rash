@@ -2724,7 +2724,7 @@ dependencies = [
 
 [[package]]
 name = "mdbook_rash"
-version = "3.1.1"
+version = "3.1.2"
 dependencies = [
  "chrono",
  "clap",
@@ -3475,7 +3475,7 @@ dependencies = [
 
 [[package]]
 name = "rash_core"
-version = "3.1.1"
+version = "3.1.2"
 dependencies = [
  "aws-config",
  "aws-sdk-s3",
@@ -3535,7 +3535,7 @@ dependencies = [
 
 [[package]]
 name = "rash_derive"
-version = "3.1.1"
+version = "3.1.2"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.1.2](https://github.com/rash-sh/rash/tree/v3.1.2) - 2026-12-13
+
+### Fixed
+
+- docs: Render replace examples without mangling regex syntax ([f97da75](https://github.com/rash-sh/rash/commit/f97da7522faa482a4c00fd7403708b8b267a0da8))
+
+### Build
+
+- deps: Update Rust crate console to v0.16.7 ([dba9c3b](https://github.com/rash-sh/rash/commit/dba9c3b6e9dbe14c6d1d1649af4ff46798126bc8))
+- deps: Update Rust crate rcgen to v0.14.11 ([85d89ba](https://github.com/rash-sh/rash/commit/85d89ba76033f49d5864b82dc7bb13c3bab91c7d))
+- deps: Update Rust crate ipc-channel to v0.23.2 ([6d187a2](https://github.com/rash-sh/rash/commit/6d187a23d0839473525881c8ee09e14d247852ef))
+- deps: Update Rust crate redis to v1.8.4 ([fb4bba9](https://github.com/rash-sh/rash/commit/fb4bba97c66bc86ef9652ad8112d1a339084c3c1))
+- deps: Update Rust crate serde_json to v1.0.156 ([77bc76d](https://github.com/rash-sh/rash/commit/77bc76dd620f4133cf11d19a90c1ad4d9dc77e1b))
+- deps: Update Rust crate serde_json to v1.0.157 ([586680f](https://github.com/rash-sh/rash/commit/586680fb534922edbdc65de10ec0148ca4a88139))
+- deps: Update Rust crate rcgen to v0.14.12 ([38075ae](https://github.com/rash-sh/rash/commit/38075aefe6fa7bd49e1f311959a546ec553b3d6f))
+- deps: Update Rust crate console to v0.16.8 ([6080b2a](https://github.com/rash-sh/rash/commit/6080b2ae5343966e0e48819bbea8629f648c9484))
+- deps: Update Rust crate aws-config to v1.14.0 ([e77c725](https://github.com/rash-sh/rash/commit/e77c725af74a3b3eb315b4549d492350c1f3dbc8))
+- deps: Update Rust crate env_logger to v0.11.13 ([4d75a83](https://github.com/rash-sh/rash/commit/4d75a83ccf366c40da5f4d66af9a438fc5b84f98))
+- deps: Update Rust crate serde to v1.0.230 ([7b1194a](https://github.com/rash-sh/rash/commit/7b1194a07e59faa772ce17154772e258898baa7d))
+- deps: Update Rust crate aws-sdk-s3 to v1.164.0 ([ba9fd3a](https://github.com/rash-sh/rash/commit/ba9fd3a5bb159f573924a3ec44b25b1bcfb137c8))
+- deps: Update Rust crate rand to v0.10.5 ([8a32645](https://github.com/rash-sh/rash/commit/8a32645b7d9e84000480645405d936e83f9bd65b))
+- deps: Update Rust crate aws-sdk-s3 to v1.165.0 ([04470ac](https://github.com/rash-sh/rash/commit/04470acdcfd3475d87c43664da1636c6bafdaccc))
+- deps: Update Rust crate chrono to v0.4.46 ([9f1e7fa](https://github.com/rash-sh/rash/commit/9f1e7fab11908f0947e53b63cf20e4d6d49634f5))
+- deps: Update clechasseur/rs-clippy-check action to v6.1.3 ([6c0fea8](https://github.com/rash-sh/rash/commit/6c0fea808f7fc8d5cae1073344f2b444dfc221b4))
+- deps: Update Rust crate similar to v3.3.0 ([10b037d](https://github.com/rash-sh/rash/commit/10b037d135d9333d96c8bda63a8be2f1a10e00b8))
+- deps: Update Rust crate redis to v1.8.5 ([3528133](https://github.com/rash-sh/rash/commit/352813364bb7139c1f5ec50a875df7f53db12dd8))
+- deps: Update Rust crate walkdir to v3 ([a92b62d](https://github.com/rash-sh/rash/commit/a92b62d27767cd33a9e5e9faa0faee78ac01ec4e))
+
 ## [v3.1.1](https://github.com/rash-sh/rash/tree/v3.1.1) - 2026-12-03
 
 ### Fixed
