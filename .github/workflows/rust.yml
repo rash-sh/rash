@@ -107,6 +107,17 @@ jobs:
             exit 1
           fi
 
+      - name: Verify generated replace documentation
+        run: |
+          PAGE=rash_book/rash-sh.github.io/docs/rash/latest/module_replace.md
+          grep -Fx '## Examples' "$PAGE"
+          grep -F '(?m)' "$PAGE"
+          grep -F '${1}new.host.name${2}' "$PAGE"
+          if grep -F '{$include_doc' "$PAGE"; then
+            echo "unexpanded documentation include"
+            exit 1
+          fi
+
       - name: Build and verify release-style LLM index
         run: |
           make book VERSION=v3.0

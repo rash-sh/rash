@@ -24,14 +24,11 @@ const DOCS_RAW_BASE_URL: &str =
     "https://raw.githubusercontent.com/rash-sh/rash-sh.github.io/master/docs/rash";
 const GITHUB_URL: &str = "https://github.com/rash-sh/rash";
 
+// Expanded includes contain Rust doc-comment lines. Match the entire comment
+// block, rather than restricting the characters that may appear in its Markdown.
 static RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#"(?x)                                                   # insignificant whitespace mode
-        \{\s*                                                     # link opening parens and whitespace
-        \$([a-zA-Z0-9_]+)                                         # link type
-        (?:\s+                                                    # separating whitespace
-        ([a-zA-Z0-9\s_.,\*\{\}\[\]\(\)\|'\-\\/`"\#+=:/\\%^?&<>;!@~\x{80}-\x{10FFFF}]+))?  # all doc
-        \s*\}                                                     # whitespace and link closing parens"#
+        r"(?m)^\{[ \t]*\$(include_module_index|include_lookup_index|include_doc)(?:[ \t]+((?:[ \t]*///[^\r\n]*\r?\n)*[ \t]*///[^\r\n]*))?[ \t]*\}[ \t]*$",
     )
     .unwrap()
 });
@@ -54,7 +51,18 @@ fn get_matches(ch: &Chapter) -> Option<Vec<(Match<'_>, Option<String>, String)>>
             (Some(origin), Some(typ), rest) => match (typ.as_str(), rest) {
                 ("include_doc", Some(content)) => Some((
                     origin,
-                    Some(content.as_str().replace("/// ", "").replace("///", "")),
+                    Some(
+                        content
+                            .as_str()
+                            .lines()
+                            .map(|line| {
+                                let line = line.trim_start();
+                                let line = line.strip_prefix("///").unwrap_or(line);
+                                line.strip_prefix(' ').unwrap_or(line)
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n"),
+                    ),
                     typ.as_str().to_owned(),
                 )),
                 ("include_module_index" | "include_doc" | "include_lookup_index", _) => {
@@ -193,7 +201,8 @@ fn format_schema(schema: &Schema) -> String {
 }
 
 fn replace_matches(captures: Vec<(Match, Option<String>, String)>, ch: &mut Chapter) {
-    for capture in captures.iter() {
+    // Match offsets refer to the original chapter, so replace from the end.
+    for capture in captures.iter().rev() {
         if capture.2 == "include_module_index" {
             let mut indexes_vec = MODULES
                 .keys()
@@ -245,7 +254,8 @@ indent: true
                 info!("Add {} module", name);
                 ch.sub_items.push(BookItem::Chapter(new_ch));
             }
-            return ch.content = RE.replace(&ch.content, &indexes_body).to_string();
+            ch.content.replace_range(capture.0.range(), &indexes_body);
+            return;
         } else if capture.2 == "include_lookup_index" {
             let mut indexes_vec = LOOKUPS
                 .iter()
@@ -289,14 +299,15 @@ indent: true
                 info!("Add {} lookup", lookup_name);
                 ch.sub_items.push(BookItem::Chapter(new_ch));
             }
-            return ch.content = RE.replace(&ch.content, &indexes_body).to_string();
+            ch.content.replace_range(capture.0.range(), &indexes_body);
+            return;
         };
         info!("Replace in chapter {}", ch.name);
         let other_content = &capture
             .1
             .clone()
             .unwrap_or_else(|| panic!("Empty include doc in {}.md", ch.name));
-        ch.content = RE.replace(&ch.content, other_content).to_string();
+        ch.content.replace_range(capture.0.range(), other_content);
     }
 }
 
@@ -493,6 +504,64 @@ pub fn generate_llms_txt(docs_dir: &Path, docs_version: &str) -> io::Result<Stri
     let mut entries = Vec::new();
     collect_markdown_entries(docs_dir, docs_dir, &mut entries)?;
     Ok(render_llms_txt(&entries, docs_version))
+}
+
+#[cfg(test)]
+mod include_doc_test {
+    use super::*;
+
+    fn render(content: &str) -> String {
+        let mut chapter = Chapter::new("test", content.to_owned(), "test.md", vec![]);
+        let original = chapter.clone();
+        if let Some(captures) = get_matches(&original) {
+            replace_matches(captures, &mut chapter);
+        }
+        chapter.content
+    }
+
+    #[test]
+    fn test_include_doc_preserves_regex_and_replacement_syntax() {
+        let input = r#"{$include_doc /// ## Examples
+///
+/// ```yaml
+/// - replace:
+///     regexp: '^(foo)$'
+///     replace: '${1}_new'
+///     path: 'file:///tmp/test'
+/// ```}
+"#;
+        let expected = r#"## Examples
+
+```yaml
+- replace:
+    regexp: '^(foo)$'
+    replace: '${1}_new'
+    path: 'file:///tmp/test'
+```
+"#;
+        assert_eq!(render(input), expected);
+    }
+
+    #[test]
+    fn test_include_doc_preserves_independent_blocks_and_braces() {
+        let input = r#"{$include_doc /// First block
+/// Literal {{ template }}
+/// Still first}
+Between
+{$include_doc /// Second block
+/// $HOME and ${2}}
+"#;
+        assert_eq!(
+            render(input),
+            "First block\nLiteral {{ template }}\nStill first\nBetween\nSecond block\n$HOME and ${2}\n"
+        );
+    }
+
+    #[test]
+    fn test_unexpanded_include_is_left_for_link_preprocessor() {
+        let input = "{$include_doc {{#include ../../rash_core/src/vars/builtin.rs:examples}}}";
+        assert_eq!(render(input), input);
+    }
 }
 
 #[cfg(test)]
