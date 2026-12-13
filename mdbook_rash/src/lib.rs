@@ -24,14 +24,11 @@ const DOCS_RAW_BASE_URL: &str =
     "https://raw.githubusercontent.com/rash-sh/rash-sh.github.io/master/docs/rash";
 const GITHUB_URL: &str = "https://github.com/rash-sh/rash";
 
+// Expanded includes contain Rust doc-comment lines. Match the entire comment
+// block, rather than restricting the characters that may appear in its Markdown.
 static RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r#"(?x)                                                   # insignificant whitespace mode
-        \{\s*                                                     # link opening parens and whitespace
-        \$([a-zA-Z0-9_]+)                                         # link type
-        (?:\s+                                                    # separating whitespace
-        ([a-zA-Z0-9\s_.,\*\{\}\[\]\(\)\|'\-\\/`"\#+=:/\\%^?&<>;!@~\x{80}-\x{10FFFF}]+))?  # all doc
-        \s*\}                                                     # whitespace and link closing parens"#
+        r"(?m)^\{[ \t]*\$(include_module_index|include_lookup_index|include_doc)(?:[ \t]+((?:[ \t]*///[^\r\n]*\r?\n)*[ \t]*///[^\r\n]*))?[ \t]*\}[ \t]*$",
     )
     .unwrap()
 });
@@ -54,7 +51,18 @@ fn get_matches(ch: &Chapter) -> Option<Vec<(Match<'_>, Option<String>, String)>>
             (Some(origin), Some(typ), rest) => match (typ.as_str(), rest) {
                 ("include_doc", Some(content)) => Some((
                     origin,
-                    Some(content.as_str().replace("/// ", "").replace("///", "")),
+                    Some(
+                        content
+                            .as_str()
+                            .lines()
+                            .map(|line| {
+                                let line = line.trim_start();
+                                let line = line.strip_prefix("///").unwrap_or(line);
+                                line.strip_prefix(' ').unwrap_or(line)
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n"),
+                    ),
                     typ.as_str().to_owned(),
                 )),
                 ("include_module_index" | "include_doc" | "include_lookup_index", _) => {
@@ -193,7 +201,8 @@ fn format_schema(schema: &Schema) -> String {
 }
 
 fn replace_matches(captures: Vec<(Match, Option<String>, String)>, ch: &mut Chapter) {
-    for capture in captures.iter() {
+    // Match offsets refer to the original chapter, so replace from the end.
+    for capture in captures.iter().rev() {
         if capture.2 == "include_module_index" {
             let mut indexes_vec = MODULES
                 .keys()
@@ -245,7 +254,8 @@ indent: true
                 info!("Add {} module", name);
                 ch.sub_items.push(BookItem::Chapter(new_ch));
             }
-            return ch.content = RE.replace(&ch.content, &indexes_body).to_string();
+            ch.content.replace_range(capture.0.range(), &indexes_body);
+            return;
         } else if capture.2 == "include_lookup_index" {
             let mut indexes_vec = LOOKUPS
                 .iter()
@@ -289,14 +299,15 @@ indent: true
                 info!("Add {} lookup", lookup_name);
                 ch.sub_items.push(BookItem::Chapter(new_ch));
             }
-            return ch.content = RE.replace(&ch.content, &indexes_body).to_string();
+            ch.content.replace_range(capture.0.range(), &indexes_body);
+            return;
         };
         info!("Replace in chapter {}", ch.name);
         let other_content = &capture
             .1
             .clone()
             .unwrap_or_else(|| panic!("Empty include doc in {}.md", ch.name));
-        ch.content = RE.replace(&ch.content, other_content).to_string();
+        ch.content.replace_range(capture.0.range(), other_content);
     }
 }
 
@@ -493,6 +504,482 @@ pub fn generate_llms_txt(docs_dir: &Path, docs_version: &str) -> io::Result<Stri
     let mut entries = Vec::new();
     collect_markdown_entries(docs_dir, docs_dir, &mut entries)?;
     Ok(render_llms_txt(&entries, docs_version))
+}
+
+#[cfg(test)]
+mod include_doc_test {
+    use super::*;
+
+    fn render(content: &str) -> String {
+        let mut chapter = Chapter::new("test", content.to_owned(), "test.md", vec![]);
+        let original = chapter.clone();
+        if let Some(captures) = get_matches(&original) {
+            replace_matches(captures, &mut chapter);
+        }
+        chapter.content
+    }
+
+    #[test]
+    fn test_include_doc_preserves_regex_and_replacement_syntax() {
+        let input = r#"{$include_doc /// ## Examples
+///
+/// ```yaml
+/// - replace:
+///     regexp: '^(foo)
+    use super::*;
+
+    fn entries() -> Vec<DocumentationEntry> {
+        vec![
+            DocumentationEntry {
+                title: "Modules".to_owned(),
+                path: "modules.md".to_owned(),
+                weight: 5000,
+                indent: false,
+            },
+            DocumentationEntry {
+                title: "file".to_owned(),
+                path: "module_file.md".to_owned(),
+                weight: 5001,
+                indent: true,
+            },
+            DocumentationEntry {
+                title: "Introduction".to_owned(),
+                path: "index.md".to_owned(),
+                weight: 0,
+                indent: false,
+            },
+        ]
+    }
+
+    #[test]
+    fn test_parse_front_matter() {
+        let metadata =
+            parse_front_matter("---\ntitle: file\nweight: 5001\nindent: true\n---\n\n# file\n")
+                .unwrap();
+
+        assert_eq!(metadata, Some(("file".to_owned(), 5001, true)));
+    }
+
+    #[test]
+    fn test_render_llms_txt_uses_processed_markdown_links() {
+        let output = render_llms_txt(&entries(), "v3.0");
+
+        assert!(output.contains(
+            "https://raw.githubusercontent.com/rash-sh/rash-sh.github.io/master/docs/rash/v3.0/index.md"
+        ));
+        assert!(output.contains(
+            "  - [file](https://raw.githubusercontent.com/rash-sh/rash-sh.github.io/master/docs/rash/v3.0/module_file.md)"
+        ));
+        assert!(!output.contains("/docs/rash/latest/"));
+    }
+
+    #[test]
+    fn test_latest_is_explicitly_unreleased() {
+        let output = render_llms_txt(&entries(), "latest");
+
+        assert!(output.contains("unreleased documentation"));
+        assert!(output.contains("/docs/rash/latest/index.md"));
+    }
+
+    #[test]
+    fn test_llms_txt_documents_source_precedence() {
+        let output = render_llms_txt(&entries(), "v3.0");
+
+        assert!(output.contains("JSON schemas"));
+        assert!(output.contains("generated lookup pages"));
+        assert!(output.contains("CLI reference"));
+    }
+
+    #[test]
+    fn test_generate_llms_txt_indexes_processed_markdown_directory() {
+        let directory = std::env::temp_dir().join(format!("rash-llms-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(
+            directory.join("index.md"),
+            "---\ntitle: Introduction\nweight: 0\n---\n\n# Introduction\n",
+        )
+        .unwrap();
+        fs::write(
+            directory.join("module_file.md"),
+            "---\ntitle: file\nweight: 5001\nindent: true\n---\n\n# file\n",
+        )
+        .unwrap();
+        fs::write(directory.join("ignored.md"), "# No front matter\n").unwrap();
+
+        let output = generate_llms_txt(&directory, "v3.0").unwrap();
+        fs::remove_dir_all(&directory).unwrap();
+
+        assert!(output.contains("[Introduction]("));
+        assert!(output.contains("  - [file]("));
+        assert!(!output.contains("ignored.md"));
+    }
+}
+
+#[cfg(test)]
+mod prettytable_wrap_test {
+    use prettytable::{Table, row};
+
+    #[test]
+    fn test_long_description_row() {
+        let mut table = Table::new();
+        table.set_titles(row![
+            "Parameter",
+            "Required",
+            "Type",
+            "Values",
+            "Description"
+        ]);
+        table.add_row(row![
+            "argv",
+            "",
+            "array",
+            "",
+            "Passes the command arguments as a list rather than a string. Only the string or the list form can be provided, not both."
+        ]);
+        table.add_row(row![
+            "transfer_pid",
+            "",
+            "boolean",
+            "",
+            "Execute command as PID 1. Note: from this point on, your rash script execution is transferred to the command."
+        ]);
+        println!("{table}");
+    }
+}
+
+#[cfg(test)]
+mod weight_overflow_test {
+    use super::*;
+
+    struct Section {
+        name: &'static str,
+        base_weight: u32,
+        next_section_weight: u32,
+        item_count: usize,
+    }
+
+    fn get_sections() -> Vec<Section> {
+        let module_count = MODULES.len();
+        let lookup_count = LOOKUPS.len();
+        vec![
+            Section {
+                name: "Modules",
+                base_weight: 5000,
+                next_section_weight: 6000,
+                item_count: module_count,
+            },
+            Section {
+                name: "Lookups",
+                base_weight: 8000,
+                next_section_weight: 9000,
+                item_count: lookup_count,
+            },
+        ]
+    }
+
+    #[test]
+    fn test_module_weights_do_not_overflow_into_next_section() {
+        for section in get_sections() {
+            for i in 1..=section.item_count {
+                let weight = section.base_weight + i as u32;
+                assert!(
+                    weight < section.next_section_weight,
+                    "{} item {} has weight {} which overflows into next section (weight {})",
+                    section.name,
+                    i,
+                    weight,
+                    section.next_section_weight,
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_weight_formula_matches_base_plus_index() {
+        let sections = get_sections();
+        for section in &sections {
+            let section_first = section.base_weight / 1000;
+            for i in 1..=section.item_count {
+                let calculated = section_first * 1000 + i as u32;
+                assert_eq!(
+                    calculated,
+                    section.base_weight + i as u32,
+                    "Weight formula changed for {} item {}",
+                    section.name,
+                    i,
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod schema_debug_test {
+    use super::*;
+
+    #[test]
+    fn debug_command_schema() {
+        if let Some(command_module) = MODULES.get("command")
+            && let Some(schema) = command_module.get_json_schema()
+        {
+            println!("=== COMMAND SCHEMA ===");
+            println!("{}", serde_json::to_string_pretty(&schema).unwrap());
+            println!("=== END COMMAND SCHEMA ===");
+
+            let table_output = format_schema(&schema);
+            println!("=== TABLE OUTPUT ===");
+            println!("{table_output}");
+            println!("=== END TABLE OUTPUT ===");
+        }
+    }
+}
+
+///     replace: '${1}_new'
+///     path: 'file:///tmp/test'
+/// ```}
+"#;
+        let expected = r#"## Examples
+
+```yaml
+- replace:
+    regexp: '^(foo)
+    use super::*;
+
+    fn entries() -> Vec<DocumentationEntry> {
+        vec![
+            DocumentationEntry {
+                title: "Modules".to_owned(),
+                path: "modules.md".to_owned(),
+                weight: 5000,
+                indent: false,
+            },
+            DocumentationEntry {
+                title: "file".to_owned(),
+                path: "module_file.md".to_owned(),
+                weight: 5001,
+                indent: true,
+            },
+            DocumentationEntry {
+                title: "Introduction".to_owned(),
+                path: "index.md".to_owned(),
+                weight: 0,
+                indent: false,
+            },
+        ]
+    }
+
+    #[test]
+    fn test_parse_front_matter() {
+        let metadata =
+            parse_front_matter("---\ntitle: file\nweight: 5001\nindent: true\n---\n\n# file\n")
+                .unwrap();
+
+        assert_eq!(metadata, Some(("file".to_owned(), 5001, true)));
+    }
+
+    #[test]
+    fn test_render_llms_txt_uses_processed_markdown_links() {
+        let output = render_llms_txt(&entries(), "v3.0");
+
+        assert!(output.contains(
+            "https://raw.githubusercontent.com/rash-sh/rash-sh.github.io/master/docs/rash/v3.0/index.md"
+        ));
+        assert!(output.contains(
+            "  - [file](https://raw.githubusercontent.com/rash-sh/rash-sh.github.io/master/docs/rash/v3.0/module_file.md)"
+        ));
+        assert!(!output.contains("/docs/rash/latest/"));
+    }
+
+    #[test]
+    fn test_latest_is_explicitly_unreleased() {
+        let output = render_llms_txt(&entries(), "latest");
+
+        assert!(output.contains("unreleased documentation"));
+        assert!(output.contains("/docs/rash/latest/index.md"));
+    }
+
+    #[test]
+    fn test_llms_txt_documents_source_precedence() {
+        let output = render_llms_txt(&entries(), "v3.0");
+
+        assert!(output.contains("JSON schemas"));
+        assert!(output.contains("generated lookup pages"));
+        assert!(output.contains("CLI reference"));
+    }
+
+    #[test]
+    fn test_generate_llms_txt_indexes_processed_markdown_directory() {
+        let directory = std::env::temp_dir().join(format!("rash-llms-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(
+            directory.join("index.md"),
+            "---\ntitle: Introduction\nweight: 0\n---\n\n# Introduction\n",
+        )
+        .unwrap();
+        fs::write(
+            directory.join("module_file.md"),
+            "---\ntitle: file\nweight: 5001\nindent: true\n---\n\n# file\n",
+        )
+        .unwrap();
+        fs::write(directory.join("ignored.md"), "# No front matter\n").unwrap();
+
+        let output = generate_llms_txt(&directory, "v3.0").unwrap();
+        fs::remove_dir_all(&directory).unwrap();
+
+        assert!(output.contains("[Introduction]("));
+        assert!(output.contains("  - [file]("));
+        assert!(!output.contains("ignored.md"));
+    }
+}
+
+#[cfg(test)]
+mod prettytable_wrap_test {
+    use prettytable::{Table, row};
+
+    #[test]
+    fn test_long_description_row() {
+        let mut table = Table::new();
+        table.set_titles(row![
+            "Parameter",
+            "Required",
+            "Type",
+            "Values",
+            "Description"
+        ]);
+        table.add_row(row![
+            "argv",
+            "",
+            "array",
+            "",
+            "Passes the command arguments as a list rather than a string. Only the string or the list form can be provided, not both."
+        ]);
+        table.add_row(row![
+            "transfer_pid",
+            "",
+            "boolean",
+            "",
+            "Execute command as PID 1. Note: from this point on, your rash script execution is transferred to the command."
+        ]);
+        println!("{table}");
+    }
+}
+
+#[cfg(test)]
+mod weight_overflow_test {
+    use super::*;
+
+    struct Section {
+        name: &'static str,
+        base_weight: u32,
+        next_section_weight: u32,
+        item_count: usize,
+    }
+
+    fn get_sections() -> Vec<Section> {
+        let module_count = MODULES.len();
+        let lookup_count = LOOKUPS.len();
+        vec![
+            Section {
+                name: "Modules",
+                base_weight: 5000,
+                next_section_weight: 6000,
+                item_count: module_count,
+            },
+            Section {
+                name: "Lookups",
+                base_weight: 8000,
+                next_section_weight: 9000,
+                item_count: lookup_count,
+            },
+        ]
+    }
+
+    #[test]
+    fn test_module_weights_do_not_overflow_into_next_section() {
+        for section in get_sections() {
+            for i in 1..=section.item_count {
+                let weight = section.base_weight + i as u32;
+                assert!(
+                    weight < section.next_section_weight,
+                    "{} item {} has weight {} which overflows into next section (weight {})",
+                    section.name,
+                    i,
+                    weight,
+                    section.next_section_weight,
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_weight_formula_matches_base_plus_index() {
+        let sections = get_sections();
+        for section in &sections {
+            let section_first = section.base_weight / 1000;
+            for i in 1..=section.item_count {
+                let calculated = section_first * 1000 + i as u32;
+                assert_eq!(
+                    calculated,
+                    section.base_weight + i as u32,
+                    "Weight formula changed for {} item {}",
+                    section.name,
+                    i,
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod schema_debug_test {
+    use super::*;
+
+    #[test]
+    fn debug_command_schema() {
+        if let Some(command_module) = MODULES.get("command")
+            && let Some(schema) = command_module.get_json_schema()
+        {
+            println!("=== COMMAND SCHEMA ===");
+            println!("{}", serde_json::to_string_pretty(&schema).unwrap());
+            println!("=== END COMMAND SCHEMA ===");
+
+            let table_output = format_schema(&schema);
+            println!("=== TABLE OUTPUT ===");
+            println!("{table_output}");
+            println!("=== END TABLE OUTPUT ===");
+        }
+    }
+}
+
+    replace: '${1}_new'
+    path: 'file:///tmp/test'
+```
+"#;
+        assert_eq!(render(input), expected);
+    }
+
+    #[test]
+    fn test_include_doc_preserves_independent_blocks_and_braces() {
+        let input = r#"{$include_doc /// First block
+/// Literal {{ template }}
+/// Still first}
+Between
+{$include_doc /// Second block
+/// $HOME and ${2}}
+"#;
+        assert_eq!(
+            render(input),
+            "First block\nLiteral {{ template }}\nStill first\nBetween\nSecond block\n$HOME and ${2}\n"
+        );
+    }
+
+    #[test]
+    fn test_unexpanded_include_is_left_for_link_preprocessor() {
+        let input = "{$include_doc {{#include ../../rash_core/src/vars/builtin.rs:examples}}}";
+        assert_eq!(render(input), input);
+    }
 }
 
 #[cfg(test)]
