@@ -16,25 +16,25 @@
 /// ```yaml
 /// - replace:
 ///     path: /etc/hosts
-///     regexp: '(\s+)old\.host\.name(\s+.*)?$'
-///     replace: '\1new.host.name\2'
+///     regexp: '(?m)([ \t]+)old\.host\.name([ \t]+.*)?$'
+///     replace: '${1}new.host.name${2}'
 ///
 /// - replace:
 ///     path: /etc/apache2/sites-available/default.conf
 ///     after: 'NameVirtualHost [*]'
-///     regexp: '^(.+)$'
-///     replace: '# \1'
+///     regexp: '(?m)^(.+)$'
+///     replace: '# ${1}'
 ///
 /// - replace:
 ///     path: /etc/ssh/sshd_config
-///     regexp: '^(ListenAddress[ ]+)[^\n]+$'
-///     replace: '\g<1>0.0.0.0'
+///     regexp: '(?m)^(ListenAddress[ ]+)[^\n]+$'
+///     replace: '${1}0.0.0.0'
 ///     backup: true
 ///
 /// - replace:
 ///     path: /etc/apache/ports
-///     regexp: '^(NameVirtualHost|Listen)\s+80\s*$'
-///     replace: '\1 127.0.0.1:8080'
+///     regexp: '(?m)^(NameVirtualHost|Listen)[ \t]+80[ \t]*$'
+///     replace: '${1} 127.0.0.1:8080'
 ///     validate: '/usr/sbin/apache2ctl -f %s -t'
 /// ```
 /// ANCHOR_END: examples
@@ -67,13 +67,12 @@ pub struct Params {
     /// The file to modify.
     pub path: String,
     /// The regular expression to look for in the contents of the file.
-    /// Uses Python regular expressions; see http://docs.python.org/3/library/re.html.
-    /// Uses MULTILINE mode, which means ^ and $ match the beginning and end
-    /// of each line of the file, as well as the beginning and end of the file.
+    /// Uses [Rust regular expressions](https://docs.rs/regex/latest/regex/#syntax).
+    /// Use `(?m)` to make `^` and `$` match the beginning and end of each line.
     pub regexp: String,
     /// The string to replace regexp matches.
-    /// May contain backreferences that will get expanded with the regexp capture groups
-    /// if the regexp matches. If not set, matches are removed entirely.
+    /// Capture groups can be referenced with `$1`, `${1}` or `${name}`.
+    /// Use `$$` for a literal dollar sign. If not set, matches are removed entirely.
     /// **[default: `""`]**
     pub replace: Option<String>,
     /// Create a backup file including the timestamp information so you can get
@@ -85,12 +84,12 @@ pub struct Params {
     pub validate: Option<String>,
     /// If specified, only content after this match will be replaced/removed.
     /// Can be used in combination with before.
-    /// Uses Python regular expressions; see http://docs.python.org/3/library/re.html.
+    /// Uses [Rust regular expressions](https://docs.rs/regex/latest/regex/#syntax).
     /// Uses DOTALL, which means the . special character can match newlines.
     pub after: Option<String>,
     /// If specified, only content before this match will be replaced/removed.
     /// Can be used in combination with after.
-    /// Uses Python regular expressions; see http://docs.python.org/3/library/re.html.
+    /// Uses [Rust regular expressions](https://docs.rs/regex/latest/regex/#syntax).
     /// Uses DOTALL, which means the . special character can match newlines.
     pub before: Option<String>,
     /// The character encoding for reading and writing the file.
