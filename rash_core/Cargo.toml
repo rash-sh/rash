@@ -58,7 +58,7 @@ strum_macros = "0.28.0"
 tokio = { version = "1.45", features = ["rt-multi-thread"] }
 tempfile = "3.10"
 vaultrs = "0.8"
-walkdir = "2.5"
+walkdir = "3.0"
 tar = "0.4"
 flate2 = "1.0"
 bzip2 = "0.6"
