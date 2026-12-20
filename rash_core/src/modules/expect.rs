@@ -148,8 +148,8 @@ impl ExpectSession {
         let mut fd_set = FdSet::new();
         fd_set.insert(self.master_fd.as_fd());
 
-        let tv_sec = (timeout_ms / 1000) as nix::libc::time_t;
-        let tv_usec = ((timeout_ms % 1000) * 1000) as nix::libc::suseconds_t;
+        let tv_sec = (timeout_ms / 1000) as i64;
+        let tv_usec = ((timeout_ms % 1000) * 1000) as i64;
         let mut timeout_val = nix::sys::time::TimeVal::new(tv_sec, tv_usec);
 
         let result = select(
