@@ -57,6 +57,7 @@ use std::time::{Duration, Instant};
 
 use nix::pty::{OpenptyResult, openpty};
 use nix::sys::select::{FdSet, select};
+use nix::sys::time::{TimeVal, suseconds_t, time_t};
 use nix::unistd::{ForkResult, close, dup2, execvp, fork, setsid};
 
 const DEFAULT_TIMEOUT: u64 = 30;
@@ -148,9 +149,9 @@ impl ExpectSession {
         let mut fd_set = FdSet::new();
         fd_set.insert(self.master_fd.as_fd());
 
-        let tv_sec = (timeout_ms / 1000) as i64;
-        let tv_usec = ((timeout_ms % 1000) * 1000) as i64;
-        let mut timeout_val = nix::sys::time::TimeVal::new(tv_sec, tv_usec);
+        let tv_sec = (timeout_ms / 1000) as time_t;
+        let tv_usec = ((timeout_ms % 1000) * 1000) as suseconds_t;
+        let mut timeout_val = TimeVal::new(tv_sec, tv_usec);
 
         let result = select(
             self.master_fd.as_raw_fd() + 1,
