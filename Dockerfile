@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=rust:1.100.1
+ARG BASE_IMAGE=rust:1.101.0
 FROM ${BASE_IMAGE} AS builder
 LABEL mantainer=pando855@gmail.com
 
