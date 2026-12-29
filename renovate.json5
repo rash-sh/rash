@@ -22,7 +22,7 @@
       automerge: true,
       automergeType: 'pr',
       ignoreTests: false,
-      platformAutomerge: true,
+      platformAutomerge: false,
       matchPackageNames: [
         '/.*/',
       ],
@@ -35,7 +35,7 @@
       automerge: true,
       automergeType: 'pr',
       ignoreTests: false,
-      platformAutomerge: true,
+      platformAutomerge: false,
       matchPackageNames: [
         '/.*/',
       ],
@@ -47,7 +47,7 @@
       automerge: true,
       automergeType: 'pr',
       ignoreTests: false,
-      platformAutomerge: true,
+      platformAutomerge: false,
       schedule: [
         'after 4am and before 10am on the first day of the month',
       ],
